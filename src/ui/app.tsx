@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight, BookOpen, Check, ChevronDown, CircleHelp, Crosshair, Eraser, Fingerprint,
   FolderOpen, Grid2X2, Layers, Lightbulb, Map, Pencil, Redo2, RotateCcw, ScanLine,
@@ -46,6 +46,7 @@ export function App() {
   const [accused, setAccused] = useState<number | null>(null)
   const [accuseError, setAccuseError] = useState('')
   const [notice, setNotice] = useState('')
+  const placeButton = useRef<HTMLButtonElement>(null)
   const [focused, setFocused] = useState<number | null>(null)
   const [proofIndex, setProofIndex] = useState(0)
   const [hintVisible, setHintVisible] = useState(loaded.records[loaded.id].hint.used > 0)
@@ -56,7 +57,8 @@ export function App() {
   const active = selected === null ? null : data.people[selected]
   const result = record.solved ? validate(data, board.positions) : null
   const solvedCount = Object.values(records).filter(item => item.completed).length
-  const placementCount = board.positions.filter(position => position !== null).length
+  const unplacedPeople = data.people.filter((_, i) => board.positions[i] === null)
+  const placementCount = data.people.length - unplacedPeople.length
   const inspected = focused === null ? null : data.cells[focused]
   const lesson = record.guided && !result ? tutorial(data, record) : null
   const hint = !result && record.hint.used ? hintFor(data, record) : null
@@ -115,12 +117,7 @@ export function App() {
   }
 
   function startAccusation() {
-    if (placementCount !== data.people.length) {
-      const missing = data.people.filter((_, i) => board.positions[i] === null).map(person => person.name)
-      setNotice(`Suçlamadan önce ${missing.join(', ')} için bir kare seçip yerleştir.`)
-      return
-    }
-    setAccused(null)
+    setAccused(selected !== null && selected < data.victim ? selected : null)
     setAccuseError('')
     setModal('accuse')
   }
@@ -210,7 +207,7 @@ export function App() {
           <div className="controls">
             <div className="tool-row" role="group" aria-label="Tahta araçları">
               {tools.map(({ id: tool, label, Icon }) => <button key={tool} aria-pressed={record.tool === tool}
-                onClick={() => selectTool(tool)} disabled={Boolean(result) && tool !== 'inspect'}><Icon size={18}/> {label}</button>)}
+                ref={tool === 'place' ? placeButton : undefined} onClick={() => selectTool(tool)} disabled={Boolean(result) && tool !== 'inspect'}><Icon size={18}/> {label}</button>)}
             </div>
             <div className="history" role="group" aria-label="Hamle geçmişi">
               <button className="icon-button" title="Geri al" aria-label="Geri al" disabled={!record.past.length || Boolean(result)}
@@ -321,7 +318,17 @@ export function App() {
         <button className="danger" onClick={() => { update(initialRecord(data, record.completed)); setFocused(null); setHintVisible(false); setNotice('Dosya sıfırlandı.'); close() }}>Dosyayı sıfırla</button></div>
     </Dialog>}
 
-    {modal === 'accuse' && <Dialog title="Kimi suçluyorsun?" onClose={close}>
+    {modal === 'accuse' && unplacedPeople.length > 0 && <Dialog title="Yerleşimi tamamla" onClose={close}>
+      <p>Suçlamadan önce aşağıdaki kişileri plana yerleştir.</p>
+      <p><strong>{unplacedPeople.map(person => person.name).join(', ')}</strong></p>
+      <p>Kişi kartını seç, <strong>Yerleştir</strong>’e bas ve planda bir kare seç.</p>
+      <div className="dialog-actions"><button className="primary" onClick={() => {
+        close()
+        requestAnimationFrame(() => placeButton.current?.focus())
+      }}>Plana git</button></div>
+    </Dialog>}
+
+    {modal === 'accuse' && unplacedPeople.length === 0 && <Dialog title="Kimi suçluyorsun?" onClose={close}>
       <p>Dosya, seçtiğin kişiyle birlikte tüm yerleşimleri değerlendirecek.</p>
       <fieldset className="accusation-list"><legend>Şüpheliler</legend>{data.people.slice(0, data.victim).map((person, i) =>
         <label key={person.name}><input type="radio" name="accused" checked={accused === i} onChange={() => { setAccused(i); setAccuseError('') }}/>
