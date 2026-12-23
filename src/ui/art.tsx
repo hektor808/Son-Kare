@@ -35,13 +35,13 @@ const swatches = [
   ['#e1c3a3', '#775143', '#826d5e'], ['#ba9a77', '#363d34', '#727975'],
   ['#e6c5a9', '#4c4540', '#a16f5d'], ['#cca886', '#615141', '#686d52'],
 ]
+const portraitProfiles: Record<string, number> = { Lale: 3, Nihat: 2, Ekin: 4, Tülin: 0, Selma: 3 }
 
 export function Portrait({ name, victim = false }: { name: string; victim?: boolean }) {
   const id = useId()
   const hash = [...name].reduce((total, letter) => total * 7 + letter.charCodeAt(0), 0)
   const [skin, hair, coat] = swatches[hash % swatches.length]
-  const studioProfiles: Record<string, number> = { Lale: 3, Nihat: 2, Ekin: 4 }
-  const cut = studioProfiles[name] ?? Math.floor(hash / 7) % 5
+  const cut = portraitProfiles[name] ?? Math.floor(hash / 7) % 5
   const shirt = '#e9ddbb'
   const ink = '#3c3d33'
   const flip = hash % 3 === 0 ? 'translate(64 0) scale(-1 1)' : undefined

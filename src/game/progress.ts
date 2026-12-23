@@ -68,6 +68,10 @@ export function toggle<T>(values: T[], value: T) {
   return values.includes(value) ? values.filter(other => value !== other) : [...values, value]
 }
 
+function clearPlacedNotes(board: BoardState): BoardState {
+  return { ...board, notes: board.notes.map((list, i) => board.positions[i] === null ? list : []) }
+}
+
 export function useTool(data: CaseData, record: RecordState, index: number): { next: RecordState; message: string } {
   const cell = data.cells[index]
   const { board, tool, selected } = record
@@ -82,14 +86,18 @@ export function useTool(data: CaseData, record: RecordState, index: number): { n
   if (tool === 'erase') {
     if (occupant !== -1) return update({ positions: board.positions.map((position, i) => i === occupant ? null : position) }, `${data.people[occupant].name} kaldırıldı.`)
     if (board.crosses.includes(index)) return update({ crosses: board.crosses.filter(other => other !== index) }, `${label} üzerindeki X silindi.`)
-    if (selected !== null && board.notes[selected].includes(index)) {
-      return update({ notes: board.notes.map((list, i) => i === selected ? list.filter(other => other !== index) : list) }, `${label} üzerindeki aday notu silindi.`)
+    const owners = board.notes.flatMap((list, person) => list.includes(index) ? [person] : [])
+    const owner = selected !== null && owners.includes(selected) ? selected : owners.length === 1 ? owners[0] : null
+    if (owner !== null) {
+      return update({ notes: board.notes.map((list, i) => i === owner ? list.filter(other => other !== index) : list) }, `${data.people[owner].name} için ${label} aday notu silindi.`)
     }
+    if (owners.length) return unchanged('Silmek istediğin aday notunun sahibini seç.')
     return unchanged('Bu karede silinecek bir kayıt yok.')
   }
   if (selected === null) return unchanged('Önce bir kişi seç.')
   const name = data.people[selected].name
   if (tool === 'note') {
+    if (board.positions[selected] !== null) return unchanged(`${name} yerleştirildi. Aday notu almak için önce konumunu kaldır.`)
     const notes = board.notes.map((list, i) => i === selected ? toggle(list, index) : list)
     return update({ notes }, `${name} için ${label} aday notu ${notes[selected].includes(index) ? 'eklendi' : 'silindi'}.`)
   }
@@ -104,6 +112,7 @@ export function useTool(data: CaseData, record: RecordState, index: number): { n
   if (board.positions[selected] === index && !board.crosses.includes(index)) return unchanged(`${name} zaten ${label} karesinde.`)
   return update({
     positions: board.positions.map((position, i) => i === selected ? index : position),
+    notes: board.notes.map((list, i) => i === selected ? [] : list),
     crosses: board.crosses.filter(other => other !== index),
   }, `${name} ${label} karesine yerleştirildi.`)
 }
@@ -153,7 +162,12 @@ export function loadRecord(data: CaseData, storage: StorageAccess) {
   if (json !== null) {
     try {
       const value: unknown = JSON.parse(json)
-      if (validRecord(value, data)) return value
+      if (validRecord(value, data)) return {
+        ...value,
+        board: clearPlacedNotes(value.board),
+        past: value.past.map(clearPlacedNotes),
+        future: value.future.map(clearPlacedNotes),
+      }
     } catch { /* recover this file independently */ }
   }
   return initialRecord(data)

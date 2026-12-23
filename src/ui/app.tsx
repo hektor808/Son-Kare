@@ -6,7 +6,7 @@ import {
 } from 'lucide-react'
 import { cases, difficulty } from '../game/data'
 import { deduce } from '../game/deduction'
-import { hintFor, tutorial } from '../game/guidance'
+import { hintFor, reviewPlacement, tutorial } from '../game/guidance'
 import { commit, initialRecord, lastCaseKey, loadRecord, redo, saveRecord, toggle, undo, useTool, type RecordState, type Tool } from '../game/progress'
 import { coord, furniture, roomLocative, statement, validate, type Floor } from '../game/rules'
 import { Emblem, FurnitureArt, Portrait } from './art'
@@ -48,6 +48,7 @@ export function App() {
   const [notice, setNotice] = useState('')
   const placeButton = useRef<HTMLButtonElement>(null)
   const [focused, setFocused] = useState<number | null>(null)
+  const [showCandidates, setShowCandidates] = useState(false)
   const [proofIndex, setProofIndex] = useState(0)
   const [hintVisible, setHintVisible] = useState(loaded.records[loaded.id].hint.used > 0)
   const caseIndex = cases.findIndex(item => item.raw.id === id)
@@ -59,6 +60,10 @@ export function App() {
   const solvedCount = Object.values(records).filter(item => item.completed).length
   const unplacedPeople = data.people.filter((_, i) => board.positions[i] === null)
   const placementCount = data.people.length - unplacedPeople.length
+  const review = result || (!placementCount && !showCandidates) ? null : reviewPlacement(data, board.positions)
+  const canShowCandidates = selected !== null && board.positions[selected] === null
+  const victimBlocked = selected === data.victim && Boolean(review?.warning)
+  const candidateCells = showCandidates && canShowCandidates && !victimBlocked ? review?.options[selected] ?? [] : []
   const inspected = focused === null ? null : data.cells[focused]
   const lesson = record.guided && !result ? tutorial(data, record) : null
   const hint = !result && record.hint.used ? hintFor(data, record) : null
@@ -78,6 +83,7 @@ export function App() {
     setModal(null)
     setNotice('')
     setHintVisible(false)
+    setShowCandidates(false)
     try { window.localStorage.setItem(lastCaseKey, nextId) } catch { setAvailable(false) }
     window.scrollTo(0, 0)
   }
@@ -193,7 +199,7 @@ export function App() {
               <span className="plan-scale">{data.size} × {data.size}</span>
             </div>
             <div className="plan-inner">
-              <Board key={id} data={data} record={record} result={result} hint={hintVisible && hintLevel >= 2 && hint ? hint.focus : []}
+              <Board key={id} data={data} record={record} result={result} hint={hintVisible && hintLevel >= 2 && hint ? hint.focus : []} candidates={candidateCells}
                 onCell={applyTool} onFocusCell={index => setFocused(index)}/>
             </div>
             <div className="plan-notes">
@@ -219,8 +225,13 @@ export function App() {
             </div>
           </div>
           <div className="plan-actions">
+            {!result && <p className="placement-warning" role="status">{placementCount > 0 ? review?.warning : ''}</p>}
             {(!result && (record.view === 'grid' || board.obstacles)) && <button className="quiet obstacle-button" aria-pressed={board.obstacles}
               onClick={markObstacles}><Grid2X2 size={15}/>{board.obstacles ? 'Engel işaretlerini gizle' : 'Engelleri işaretle'}</button>}
+            {!result && canShowCandidates && <button className="quiet candidate-button"
+              aria-pressed={showCandidates} onClick={() => setShowCandidates(!showCandidates)}>
+              <Target size={15}/> Aday kareleri göster
+            </button>}
             <p className={`feedback ${notice ? 'has-notice' : ''}`} role="status" aria-live="polite">{notice}</p>
           </div>
         </section>
@@ -309,7 +320,7 @@ export function App() {
     {modal === 'legend' && <Dialog title="Eşya anahtarı" onClose={close}>
       <div className="legend-grid">{(Object.entries(furniture) as [Floor, (typeof furniture)[Floor]][]).map(([floor, item]) =>
         <div key={floor}><span className="legend-art"><FurnitureArt floor={floor}/></span><span><strong>{item.name}</strong><small>{item.open ? 'Yerleşilebilir' : 'Engel'}</small></span></div>)}</div>
-      <p>Kurşun kalemle yazılan harfler aday notlarını, X elemeni, tarama ise bir konumun kapattığı satır ve sütunları gösterir.</p>
+      <p>Harfler aday notlarını, X elediğin kareleri, tarama kapanan satır ve sütunları gösterir. Aday görünümündeki halka, seçili kişinin ifadesine ve mevcut yerleşimlere uyan kareleri işaretler.</p>
     </Dialog>}
 
     {modal === 'reset' && <Dialog title="Dosya sıfırlansın mı?" onClose={close}>

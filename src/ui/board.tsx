@@ -35,11 +35,12 @@ interface BoardProps {
   record: RecordState
   result: Solution | null
   hint: number[]
+  candidates: number[]
   onCell: (index: number) => void
   onFocusCell: (index: number) => void
 }
 
-export function Board({ data, record, result, hint, onCell, onFocusCell }: BoardProps) {
+export function Board({ data, record, result, hint, candidates, onCell, onFocusCell }: BoardProps) {
   const [cursor, setCursor] = useState(0)
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   const { board, selected, view } = record
@@ -69,7 +70,8 @@ export function Board({ data, record, result, hint, onCell, onFocusCell }: Board
         const { index } = cell
         const occupant = board.positions.indexOf(index)
         const closed = occupant === -1 && board.positions.some(position => position !== null && sharesLine(cell, data.cells[position]))
-        const notes = board.notes.flatMap((list, person) => list.includes(index) ? [person] : [])
+        const notes = !closed && occupant === -1 ? board.notes.flatMap((list, person) => list.includes(index) ? [person] : []) : []
+        const candidate = candidates.includes(index)
         const crossed = board.crosses.includes(index)
         const blocked = board.obstacles && !cell.open
         const muted = result !== null && result.room !== cell.room
@@ -80,6 +82,7 @@ export function Board({ data, record, result, hint, onCell, onFocusCell }: Board
           coord(cell), name, furniture[cell.floor].name, cell.open ? 'Uygun zemin' : 'Engel',
           occupantName ? `Yerleşen: ${occupantName}` : '', closed ? 'Satır veya sütun kapalı' : '',
           crossed ? 'Oyuncu tarafından elendi' : '',
+          candidate && selected !== null ? `${data.people[selected].name} için aday kare` : '',
           notes.length ? `Adaylar: ${notes.map(person => data.people[person].name).join(', ')}` : '',
         ].filter(Boolean).join('. ')
         return <button key={index} ref={node => { refs.current[index] = node }}
@@ -96,7 +99,8 @@ export function Board({ data, record, result, hint, onCell, onFocusCell }: Board
             {view === 'scene' && <FurnitureArt floor={cell.floor}/>}
             {blocked && <span className="physical-cross"><X size={22} strokeWidth={1.6}/></span>}
             {crossed && <span className="user-cross"><X size={26} strokeWidth={2.3}/></span>}
-            {!closed && occupant === -1 && notes.length > 0 && <span className={`tile-notes ${notes.length > 3 ? 'many-notes' : ''}`}>
+            {candidate && <span className="candidate-mark"/>}
+            {notes.length > 0 && <span className={`tile-notes ${notes.length > 3 ? 'many-notes' : ''}`}>
               {notes.map(person => <span key={person} className={person === selected ? 'active-note' : ''}>{data.people[person].name[0]}</span>)}
             </span>}
             {occupant !== -1 && <span className={`occupant ${occupant === data.victim ? 'victim' : ''} ${important ? 'identified' : ''}`}>

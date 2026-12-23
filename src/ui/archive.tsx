@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowUpRight, Check, Circle } from 'lucide-react'
-import { cases, difficulty } from '../game/data'
+import { cases, difficulties, difficulty } from '../game/data'
 import type { RecordState } from '../game/progress'
 import { MiniPlan } from './board'
 
@@ -19,13 +19,14 @@ export function Archive({ records, onOpen, onBack }: {
         {records[data.raw.id].completed ? <MiniPlan data={data}/> : data.raw.id}
       </button>)}
     </div>
-    <div className="case-list">
-      {cases.map(data => {
+    {difficulties.map(level => <section className="case-level" key={level} aria-label={level}>
+      <h2>{level}</h2>
+      <div className="case-list">{cases.filter(data => difficulty(data.raw.id) === level).map(data => {
         const record = records[data.raw.id]
         const status = record.completed ? 'Çözüldü' : record.started ? 'Devam ediyor' : 'Başlanmadı'
         return <button className="case-file" onClick={() => onOpen(data.raw.id)} key={data.raw.id}>
           <div className="case-thumb"><MiniPlan data={data}/></div>
-          <div className="file-caption"><span className="eyebrow">Dosya {data.raw.id} · {difficulty(data.raw.id)}</span>
+          <div className="file-caption"><span className="eyebrow">Dosya {data.raw.id} · {data.size} × {data.size} · {data.victim} şüpheli</span>
             <strong>{data.raw.baslik}</strong>
             <span className={`file-status ${record.completed ? 'complete' : ''}`}>
               {record.completed ? <Check size={14}/> : <Circle size={10}/>} {status}
@@ -33,7 +34,7 @@ export function Archive({ records, onOpen, onBack }: {
           </div>
           <ArrowUpRight size={17} className="file-arrow"/>
         </button>
-      })}
-    </div>
+      })}</div>
+    </section>)}
   </main>
 }

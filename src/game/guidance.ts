@@ -1,6 +1,53 @@
 import { deduce, explainStep } from './deduction'
 import type { RecordState } from './progress'
-import { candidates, coord, roomLocative, victimOptions, type CaseData } from './rules'
+import { candidates, coord, roomLocative, sharesLine, victimOptions, type CaseData } from './rules'
+
+export function reviewPlacement(data: CaseData, positions: (number | null)[]) {
+  const options = candidates(data).map((squares, person) => squares.filter(square =>
+    (positions[person] === null || positions[person] === square)
+    && positions.every((position, other) => position === null || person === other
+      || !sharesLine(data.cells[square], data.cells[position])),
+  ))
+  const finish = (warning = '') => ({ options, warning })
+  const occupied = positions.slice(0, data.victim).filter(index => index !== null)
+  const victimPosition = positions[data.victim]
+  const wrongStatement = options.findIndex((squares, i) => i !== data.victim && positions[i] !== null && !squares.length)
+  if (wrongStatement !== -1) return finish(`${data.people[wrongStatement].name} için seçilen kare ifadeye uymuyor.`)
+
+  if (occupied.length === data.victim) {
+    const remaining = victimOptions(data, occupied)
+    if (remaining.length === 0) return finish('Kurbana uygun kare kalmadı. Şüphelilerin kullandığı satır ve sütunları gözden geçir.')
+    if (remaining.length > 1) return finish('Kurbana birden fazla kare kaldı. Şüpheliler tek bir uygun kare bırakmalı.')
+    const [cell] = remaining
+    const room = data.raw.odalar[cell.room - 1]
+    const roommates = occupied.filter(index => data.cells[index].room === cell.room).length
+    if (!roommates) return finish(`Kurban ${roomLocative(room)} yalnız kalıyor. Aynı odada bir şüpheli olmalı.`)
+    if (roommates > 1) return finish(`${roomLocative(room)} kurbanla birden fazla şüpheli kalıyor.`)
+  }
+
+  const stranded = options.findIndex((squares, i) => i !== data.victim && !squares.length)
+  if (stranded !== -1) return finish(`${data.people[stranded].name} için ifadesine uyan boş kare kalmadı. Yerleşimleri gözden geçir.`)
+
+  const suspects = options.slice(0, data.victim)
+  const emptyRoom = data.raw.bosOdaYok && data.raw.odalar.find((_, i) =>
+    !suspects.some(squares => squares.some(index => data.cells[index].room === i + 1)),
+  )
+  if (emptyRoom) return finish(`${roomLocative(emptyRoom)} bulunabilecek şüpheli kalmadı. Bu vakada boş oda olmamalı.`)
+
+  options[data.victim] = options[data.victim].filter(index => {
+    const cell = data.cells[index]
+    const compatible = suspects.map(squares => squares.filter(square => !sharesLine(cell, data.cells[square])))
+    if (compatible.some(squares => !squares.length)) return false
+    const possible = compatible.filter(squares => squares.some(square => data.cells[square].room === cell.room))
+    const required = possible.filter(squares => squares.every(square => data.cells[square].room === cell.room))
+    return possible.length > 0 && required.length < 2
+  })
+  if (!options[data.victim].length) {
+    return finish(victimPosition === null ? 'Kurbana uygun kare kalmadı. Kurbanın odasında tam bir şüpheli bulunmalı.'
+      : 'Kurbanın odasında yalnızca bir şüpheli kalmalı. Yerleşimleri gözden geçir.')
+  }
+  return finish()
+}
 
 export function tutorial(data: CaseData, record: RecordState) {
   const { positions, crosses, obstacles } = record.board

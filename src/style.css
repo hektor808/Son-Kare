@@ -151,6 +151,10 @@ nav { display: flex; gap: 10px; }
 .worksheet .room-number { background-color: var(--room-bg); }
 .cell.closed::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(135deg, transparent 0 5px, #41584a27 5px 6px, transparent 6px 10px); }
 .cell.hinted { box-shadow: inset 0 0 0 3px #a87928; }
+.candidate-mark {
+  position: absolute; top: 5px; right: 5px; width: 12px; height: 12px; border: 2px solid var(--teal);
+  border-radius: 50%; background: var(--sheet); pointer-events: none;
+}
 .tile-content { display: grid; place-items: center; width: 100%; height: 100%; min-height: 0; position: relative; }
 .room-number { position: absolute; top: 5px; left: 5px; background: #faf6eac7; z-index: 1; }
 .furniture { width: 75%; height: 75%; overflow: visible; filter: drop-shadow(1px 2px 1px #2b2b2232); }
@@ -195,7 +199,13 @@ nav { display: flex; gap: 10px; }
 .tool-row button:disabled { opacity: .55; }
 .history { border-left: 1px solid var(--line); padding-left: 5px; }
 .plan-actions { padding: 0 13px; }
-.plan-actions:has(.obstacle-button) { border-top: 1px solid var(--line); }
+.plan-actions:has(.obstacle-button, .candidate-button) { border-top: 1px solid var(--line); }
+.candidate-button { padding-inline: 7px; margin-right: 5px; }
+.candidate-button[aria-pressed=true] { color: var(--teal-dark); background: #e3eadb; }
+.placement-warning:not(:empty) {
+  margin: 5px 0 0; padding: 8px 10px; border-left: 3px solid var(--red); border-radius: 3px;
+  color: #75342c; background: #f1e3d6; font-size: 13px; line-height: 1.4;
+}
 .feedback { font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--teal-dark); }
 .feedback.has-notice { border-top: 1px dashed var(--line); padding: 9px 0; }
 
@@ -315,7 +325,9 @@ dialog::backdrop { background: #202b2c78; }
 .film-strip button { display: grid; place-items: center; min-height: 44px; color: #e1d9c6; border: 1px solid #909282; border-radius: 3px; background: #4b544a; font: 12px var(--mono); }
 .film-strip .exposed { background: #ece7d2; }
 .film-strip .mini-plan { width: 31px; height: 31px; }
-.case-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.case-level { margin-top: 22px; }
+.case-level h2 { margin-bottom: 8px; font-size: 21px; }
+.case-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .case-file {
   position: relative; display: flex; align-items: center; gap: 13px; text-align: left; min-width: 0; min-height: 104px; padding: 11px;
   border: 1px solid var(--line); border-radius: 6px; background: var(--sheet); box-shadow: 0 2px 3px #514b3114;

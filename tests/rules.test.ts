@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { cases } from '../src/game/data'
 import { deduce } from '../src/game/deduction'
+import { reviewPlacement } from '../src/game/guidance'
+import { initialRecord, loadRecord, undo } from '../src/game/progress'
 import { compileCase, countSolutions, furniture, nextTo, statement, victimOptions } from '../src/game/rules'
 
 const expected = [
@@ -36,6 +38,12 @@ for (const [i, data] of cases.entries()) {
       assert.ok(step.reason && step.focus.length && step.removed.length)
       for (const change of step.removed) assert.ok(!change.cells.includes(solution.placements[change.person]))
     }
+    for (let mask = 0; mask < 2 ** solution.placements.length; mask++) {
+      const partial = solution.placements.map((index, person) => mask & (1 << person) ? index : null)
+      const review = reviewPlacement(data, partial)
+      assert.equal(review.warning, '')
+      assert.ok(review.options.every((squares, person) => squares.includes(solution.placements[person])))
+    }
   })
 }
 
@@ -43,6 +51,20 @@ test('tutorial keeps one row and column unused and derives the victim', () => {
   const data = cases[0]
   assert.equal(data.cells.filter(cell => cell.open).length, 6)
   assert.deepEqual(victimOptions(data, [4, 15]).map(cell => cell.index), [2])
+})
+
+test('existing saves remove stale notes for placed people and keep the notes in earlier unplaced snapshots', () => {
+  const data = cases[4]
+  const before = initialRecord(data).board
+  before.notes[1] = [3, 5]
+  before.notes[3] = [9, 15]
+  const after = { ...before, positions: [null, 3, null, null, null] }
+  const stored = { ...initialRecord(data), board: after, past: [before], future: [after], started: true }
+  const record = loadRecord(data, { getItem: () => JSON.stringify(stored), setItem: () => {} })
+  assert.deepEqual(record.board.notes[1], [])
+  assert.deepEqual(record.board.notes[3], [9, 15])
+  assert.deepEqual(record.future[0].notes[1], [])
+  assert.deepEqual(undo(record).board.notes[1], [3, 5])
 })
 
 test('adjacency needs a same-room shared edge and corners need perpendicular walls', () => {
