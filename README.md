@@ -1,6 +1,16 @@
 # Son Kare
 
-1960’ların İstanbul’unda geçen, Türkçe ve tek oyunculu bir dedektiflik oyunu. İlk açılışta rehberli **İlk Baskı** dosyası gelir. On vakanın tamamına Vaka defteri üzerinden ulaşılabilir. İlerleme tarayıcıda dosya başına kaydedilir.
+1960’ların İstanbul’unda geçen, Türkçe ve tek oyunculu bir dedektiflik oyunu. İlk açılışta rehberli **İlk Baskı** dosyası gelir. Vaka defterinden on hikâye dosyasına ve **Sonsuz vaka** moduna ulaşılabilir. İlerleme tarayıcıda kaydedilir.
+
+## Sonsuz vaka
+
+Üst menüde **∞ Sonsuz vaka** düğmesini aç, zorluğu seç ve **Yeni vaka üret** düğmesine bas. Çözümden sonra **Sonraki vaka** aynı seviyede yeni bir dosya açar. Kolay 4×4, Orta 5×5, Zor ve Ekstrem 6×6 plan kullanır. Ekstrem vakalarda en az bir adım iki kişinin olası konumlarını veya bir odanın doluluk koşulunu birlikte değerlendirmeyi gerektirir.
+
+Her zorlukta son dosya ve toplam çözüm sayısı saklanır. Yarım kalan dosyanı **Devam et** ile açabilirsin. Onun yerine yenisini üretmek için onay gerekir. Sıfırlayıp tekrar çözdüğün dosya ikinci kez sayılmaz. Sonsuz vakalar asıl on dosyanın ilerlemesini etkilemez.
+
+Üretim tarayıcıda bir Web Worker içinde çalışır. Haricî servis veya API anahtarı gerekmez. [Üreteç](src/game/generator.ts) bağlantılı odalar kurar, bir yerleşimden yola çıkarak eşyaları ve ifadeleri seçer. Her şüphelinin başlangıçta en az iki aday karesi vardır. Dosya ancak `deduce` tahminsiz bir çözüm bulursa ve `countSolutions` tüm yerleşimin tek olduğunu doğrularsa açılır.
+
+[Hikâyeler](src/game/stories.ts) on mekâna ait otuz giriş ve kapanıştan seçilir. Aynı seviyede son on başlık ve bir önceki kat planı tekrar kullanılmaz. Bulmacalar her seferinde yeniden üretilir. Hata ayıklarken kayıtlı `raw.id` içindeki tireden sonraki kısmı 36 tabanından sayıya çevirerek aynı sürümde `generateCase(level, seed)` ile dosyayı yeniden oluşturabilirsin.
 
 ## Çalıştırma
 

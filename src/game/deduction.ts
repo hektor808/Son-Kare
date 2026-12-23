@@ -1,6 +1,7 @@
 import { candidates, coord, roomLocative, validate, type CaseData } from './rules'
 
 export interface Deduction {
+  kind: 'line' | 'pair' | 'room'
   question: string
   reason: string
   focus: number[]
@@ -18,7 +19,7 @@ export function deduce(data: CaseData, placements: (number | null)[] = []) {
   const names = data.people.map(person => person.name)
   const victim = data.victim
 
-  function apply(question: string, reason: string, focus: number[], people: number[], keep: (cell: number) => boolean) {
+  function apply(kind: Deduction['kind'], question: string, reason: string, focus: number[], people: number[], keep: (cell: number) => boolean) {
     const removed = people.flatMap(person => {
       const cells = options[person].filter(index => !keep(index))
       return cells.length ? [{ person, cells }] : []
@@ -29,7 +30,7 @@ export function deduce(data: CaseData, placements: (number | null)[] = []) {
       options[change.person] = options[change.person].filter(keep)
       if (options[change.person].length === 1) fixed.push({ person: change.person, cell: options[change.person][0] })
     }
-    steps.push({ question, reason, focus, removed, fixed })
+    steps.push({ kind, question, reason, focus, removed, fixed })
     return true
   }
 
@@ -41,15 +42,16 @@ export function deduce(data: CaseData, placements: (number | null)[] = []) {
   function narrow(): boolean {
     for (const axis of ['row', 'col'] as const) {
       const label = axis === 'row' ? 'satır' : 'sütun'
+      const object = axis === 'row' ? 'satırı' : 'sütunu'
       const lineOf = (index: number) => data.cells[index][axis]
       const cellsOn = (lines: number[]) => data.cells.filter(cell => lines.includes(cell[axis])).map(cell => cell.index)
       const linesFor = options.map(list => [...new Set(list.map(lineOf))])
       for (const person of allPeople) {
         if (linesFor[person].length !== 1) continue
         const [line] = linesFor[person]
-        if (apply(
+        if (apply('line',
           `${names[person]} için kalan kareler hangi ${label}da?`,
-          `${names[person]} için bütün adaylar ${line}. ${label}da. Bu ${label}ı başka biri kullanamaz.`,
+          `${names[person]} için bütün adaylar ${line}. ${label}da. Bu ${object} başka biri kullanamaz.`,
           cellsOn([line]), allPeople.filter(i => i !== person), cell => lineOf(cell) !== line,
         )) return true
       }
@@ -58,8 +60,8 @@ export function deduce(data: CaseData, placements: (number | null)[] = []) {
           const possible = allPeople.filter(i => linesFor[i].includes(line))
           if (possible.length !== 1) continue
           const [person] = possible
-          if (apply(
-            `${line}. ${label}ı kim kullanabilir?`,
+          if (apply('line',
+            `${line}. ${object} kim kullanabilir?`,
             `Her ${label} kullanılmalı. ${line}. ${label}a yalnız ${names[person]} girebildiği için bu ${label} ona ayrılır.`,
             cellsOn([line]), [person], cell => lineOf(cell) === line,
           )) return true
@@ -68,8 +70,8 @@ export function deduce(data: CaseData, placements: (number | null)[] = []) {
       for (const a of allPeople) for (const b of allPeople.slice(a + 1)) {
         const shared = [...new Set([...linesFor[a], ...linesFor[b]])].sort((x, y) => x - y)
         if (shared.length !== 2) continue
-        if (apply(
-          `${names[a]} ve ${names[b]} birlikte hangi iki ${label}ı kullanabilir?`,
+        if (apply('pair',
+          `${names[a]} ve ${names[b]} birlikte hangi iki ${object} kullanabilir?`,
           `${names[a]} ile ${names[b]} için yalnız ${shared.join(' ve ')} numaralı ${label}lar kalıyor. İkisi bu hatları paylaşır.`,
           cellsOn(shared), allPeople.filter(i => i !== a && i !== b), cell => !shared.includes(lineOf(cell)),
         )) return true
@@ -84,7 +86,7 @@ export function deduce(data: CaseData, placements: (number | null)[] = []) {
       const possible = suspects.filter(i => options[i].some(cell => roomOf(cell) === room))
       const certain = possible.filter(i => options[i].every(cell => roomOf(cell) === room))
       if (possible.length === 0 || certain.length >= 2) {
-        if (apply(
+        if (apply('room',
           `${where} kurbanla yalnız kalabilecek tam bir şüpheli var mı?`,
           possible.length === 0 ? `${where} bulunabilecek şüpheli kalmadı. Kurban burada olamaz.`
             : `${where} en az iki şüpheli bulunmak zorunda. Kurban burada olamaz.`,
@@ -93,14 +95,14 @@ export function deduce(data: CaseData, placements: (number | null)[] = []) {
       }
       const victimHere = victimRooms.size === 1 && victimRooms.has(room)
       if ((data.raw.bosOdaYok || victimHere) && possible.length === 1) {
-        if (apply(
-          `${name} odasında kim bulunabilir?`,
+        if (apply('room',
+          `${where} kim bulunabilir?`,
           `${where} bir şüpheli olmalı ve buraya yalnız ${names[possible[0]]} girebiliyor.`,
           roomCells, possible, cell => roomOf(cell) === room,
         )) return true
       }
       if (certain.length === 1 && (victimHere || (data.raw.bosOdaYok && suspects.length === roomNumbers.length))) {
-        if (apply(
+        if (apply('room',
           `${where} ikinci bir şüpheli bulunabilir mi?`,
           `${names[certain[0]]} ${where.toLocaleLowerCase('tr')} bulunmak zorunda. ${victimHere
             ? 'Kurbanın yanında yalnız bir şüpheli olabilir.' : 'Oda ve şüpheli sayıları eşit, her odada bir şüpheli olmalı.'}`,

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { after, before, test } from 'node:test'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { chromium } from 'playwright'
+import { tsImport } from 'tsx/esm/api'
 
 const url = process.env.SON_KARE_TEST_URL ?? 'http://127.0.0.1:3000/'
 const systemBrowser = existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined
@@ -372,5 +373,98 @@ test('the final file returns to the archive and a replay never adds a duplicate 
     await button(page, 'Dosyayı sıfırla').click()
     await page.getByRole('dialog').getByRole('button', { name: 'Dosyayı sıfırla', exact: true }).click()
     await solve()
+  } finally { await page.close() }
+})
+
+test('endless files support solving, proof, next case, resume and safe replacement on touch', async () => {
+  const { compileCase, countSolutions } = await tsImport('../src/game/rules.ts', import.meta.url)
+  const page = await browser.newPage({ viewport: { width: 320, height: 800 }, hasTouch: true, isMobile: true })
+  try {
+    await page.goto(url)
+    await cell(page, 2, 1).tap()
+    await button(page, 'Sonsuz vaka').tap()
+    const dialog = page.getByRole('dialog')
+    const generate = () => button(page, 'Yeni vaka üret').tap()
+    await dialog.getByRole('radio', { name: /Ekstrem/ }).tap()
+    assert.ok(await dialog.evaluate(el => el.scrollWidth === el.clientWidth))
+    await generate()
+    await page.locator('.case-index').filter({ hasText: 'Vaka 1' }).waitFor()
+    assert.equal(await page.locator('.cell').count(), 36)
+    assert.equal(await page.locator('.lesson, .occupant, .resolution').count(), 0)
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth === window.innerWidth))
+    await button(page, 'İpucu').tap()
+    const readSeries = () => page.evaluate(() => JSON.parse(localStorage.getItem('son-kare:v1:series:Ekstrem')))
+    assert.equal(await page.locator('.epilogue').count(), 0)
+    const first = await readSeries()
+    const data = compileCase(first.raw)
+    const [solution] = countSolutions(data)
+    await button(page, 'Yerleştir').tap()
+    for (const [i, index] of solution.placements.entries()) {
+      const { name, victim } = data.people[i]
+      await person(page, victim ? name + ', Kurban' : name).tap()
+      await cell(page, data.cells[index].row, data.cells[index].col).tap()
+    }
+    await checkAccusation(page, data.people[solution.killer].name, true)
+    assert.equal((await readSeries()).completed, 1)
+    assert.equal(await page.locator('.epilogue').innerText(), first.raw.kapanis.replace('{katil}', data.people[solution.killer].name))
+    await button(page, 'Çözümü adım adım incele').tap()
+    await button(page, 'Sonraki adım').tap()
+    assert.match(await dialog.innerText(), /elenir/)
+    await button(page, 'Pencereyi kapat').tap()
+    await button(page, 'Sonraki vaka').tap()
+    await page.locator('.case-index').filter({ hasText: 'Vaka 2' }).waitFor()
+    const second = await readSeries()
+    assert.notEqual(first.raw.baslik, second.raw.baslik)
+    assert.notDeepEqual(first.raw.plan, second.raw.plan)
+    assert.equal(second.completed, 1)
+    assert.equal(await page.locator('.resolution, .hint-box, .occupant').count(), 0)
+    await cell(page, 2, 2).tap()
+    const beforeCancel = await readSeries()
+    await page.reload()
+    assert.equal(await page.locator('h1').innerText(), second.raw.baslik)
+    assert.equal(await page.locator('.tile-notes').count(), 1)
+    await button(page, 'Vaka defteri').tap()
+    assert.equal(await page.locator('.film-strip .exposed').count(), 0)
+    await page.locator('.case-file').first().tap()
+    assert.match(await cell(page, 2, 1).getAttribute('aria-label'), /Adaylar: Lale/)
+    await page.locator('nav .endless-button').tap()
+    await dialog.getByRole('radio', { name: /Ekstrem/ }).tap()
+    await dialog.getByRole('button', { name: /Devam et/ }).tap()
+    assert.equal(await page.locator('.tile-notes').count(), 1)
+    await button(page, 'Sonsuz vaka').tap()
+    await generate()
+    await button(page, 'Vazgeç').tap()
+    assert.deepEqual(await readSeries(), beforeCancel)
+    await generate()
+    await dialog.getByText(/henüz çözülmedi/).waitFor()
+    await generate()
+    await page.locator('.case-index').filter({ hasText: 'Vaka 3' }).waitFor()
+    assert.equal(await page.locator('.tile-notes').count(), 0)
+    assert.equal((await readSeries()).completed, 1)
+  } finally { await page.close() }
+})
+
+test('endless difficulty slots work independently by keyboard without local storage', async () => {
+  const page = await browser.newPage()
+  try {
+    await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
+      get() { throw new Error('storage unavailable') },
+    }))
+    await page.goto(url)
+    await button(page, 'Vaka defteri').press('Enter')
+    await page.locator('.archive-endless').press('Enter')
+    const dialog = page.getByRole('dialog')
+    for (const [level, size] of [['Kolay', 4], ['Orta', 5], ['Zor', 6]]) {
+      await dialog.getByRole('radio', { name: new RegExp(level) }).press('Space')
+      await button(page, 'Yeni vaka üret').press('Enter')
+      await page.locator('.case-meta').filter({ hasText: level }).waitFor()
+      assert.equal(await page.locator('.cell').count(), size ** 2)
+      await cell(page, size, size).press('Enter')
+      await button(page, 'Sonsuz vaka').press('Enter')
+    }
+    await dialog.getByRole('radio', { name: /Kolay/ }).press('Space')
+    await dialog.getByRole('button', { name: /Devam et/ }).press('Enter')
+    assert.equal(await cell(page, 4, 4).locator('.tile-notes').count(), 1)
+    assert.match(await page.locator('.storage-notice').innerText(), /bellekte/)
   } finally { await page.close() }
 })

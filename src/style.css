@@ -279,6 +279,7 @@ nav { display: flex; gap: 10px; }
 .resolution h2 { margin-top: 8px; font-size: 26px; }
 .resolution p, .resolution ul { font-size: 14px; line-height: 1.5; }
 .resolution ul { padding-left: 19px; margin: 9px 0 3px; }
+.epilogue { margin-top: 12px; padding: 10px 0 4px; border-top: 1px dashed var(--line); color: var(--teal-dark); }
 .proof-button { padding-left: 0; }
 .result-actions { display: flex; flex-wrap: wrap; gap: 7px; }
 .page-footer {
@@ -342,6 +343,48 @@ dialog::backdrop { background: #202b2c78; }
 .file-status.complete { color: var(--teal); font-weight: 600; }
 .file-arrow { position: absolute; top: 8px; right: 8px; color: var(--teal); }
 
+.endless-button { background: var(--teal); border-color: var(--teal); color: var(--sheet); }
+.endless-button:hover { background: var(--teal-dark); color: var(--sheet); }
+.series-count svg { display: block; margin: 0 0 2px auto; color: var(--teal); }
+.archive-endless, .resume-file {
+  display: flex; width: 100%; align-items: center; gap: 13px; margin-top: 14px; padding: 12px 16px;
+  text-align: left; border: 1px solid #bbc6b5; background: #e7ebdc; border-radius: 5px; color: var(--teal-dark);
+}
+.archive-endless:hover, .resume-file:hover { background: #dde6d5; border-color: #8ca795; }
+.archive-endless strong, .resume-file strong { display: block; font: 700 19px/1.25 var(--serif); }
+.archive-endless small, .resume-file small { font-size: 12px; }
+.archive-endless > svg:last-child { margin-left: auto; }
+.level-options {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+  margin: 18px 0 0; padding: 0; border: 0; min-width: 0;
+}
+.level-options legend { padding: 0 0 7px; }
+.level-options label {
+  display: flex; align-items: center; gap: 9px; min-height: 68px; padding: 10px;
+  border-radius: 5px; border: 1px solid var(--line); background: #f5efdf; cursor: pointer;
+}
+.level-options label:hover { border-color: #8ca795; }
+.level-options label:has(:checked) { border-color: var(--teal); color: var(--teal-dark); background: #e7ebdc; }
+.level-options input { accent-color: var(--teal); margin: 0; width: 16px; height: 16px; }
+.level-options strong { font: 700 17px var(--serif); }
+.level-options small { display: block; color: var(--soft-ink); margin-top: 2px; font-size: 12px; }
+.level-options .level-status { font-weight: 600; color: var(--teal); }
+.level-scale { display: flex; align-items: end; gap: 2px; margin-left: auto; }
+.level-scale i { height: 6px; width: 4px; border-radius: 1px; background: #d6cdb9; }
+.level-scale i:nth-child(2) { height: 10px; }
+.level-scale i:nth-child(3) { height: 14px; }
+.level-scale i:nth-child(4) { height: 18px; }
+.level-scale .filled { background: var(--teal); }
+.resume-file { padding: 10px; background: transparent; border-style: dashed; }
+.resume-file .mini-plan { width: 43px; flex-shrink: 0; }
+.resume-file strong { font-size: 16px; }
+.resume-file > span:last-child { display: flex; gap: 5px; align-items: center; margin-left: auto; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.endless-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.endless-actions span { font-size: 13px; color: var(--soft-ink); }
+.generating { display: flex; align-items: center; gap: 8px; }
+.generating svg { color: var(--teal); animation: spin 1.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
 @media (max-width: 1080px) {
   .shell { width: calc(100% - 44px); }
   .workbench { gap: 15px; }
@@ -371,9 +414,9 @@ dialog::backdrop { background: #202b2c78; }
   nav { gap: 3px; }
   .nav-button { padding: 0 6px; gap: 4px; font-size: 11px; min-width: 44px; }
   .nav-button svg { width: 14px; }
-  .help-button { justify-content: center; }
-  .help-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .help-button svg { width: 18px; }
+  .help-button, .endless-button { justify-content: center; }
+  .help-button span, .endless-button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .help-button svg, .endless-button svg { width: 19px; }
   .case-heading { padding: 15px 2px 12px; }
   .case-heading h1 { font-size: clamp(35px, 8.4vw, 47px); margin: 5px 0; }
   .case-heading p { font-size: 13px; }
@@ -407,7 +450,7 @@ dialog::backdrop { background: #202b2c78; }
   .tool-row { flex: 1 0 auto; justify-content: space-around; }
   .history { margin-left: auto; }
   .plan-actions { order: 4; padding: 0 4px; }
-  .plan-actions:not(:has(.has-notice, .obstacle-button)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; }
+  .plan-actions:not(:has(.has-notice, .obstacle-button, .candidate-button, .placement-warning:not(:empty))) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; }
   .guidance { order: 5; }
   .person-picker { order: 6; margin: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .extended { grid-template-columns: repeat(auto-fit, minmax(47px, 1fr)); }
@@ -428,7 +471,30 @@ dialog::backdrop { background: #202b2c78; }
   .controls .tool-row button { padding-inline: 4px; }
   .case-list { grid-template-columns: 1fr; }
 }
+@media (max-width: 480px) {
+  .level-scale { display: none; }
+  .level-options label { padding: 7px; gap: 5px; }
+  .level-options small { font-size: 11px; }
+  .endless-actions { flex-direction: column; }
+  .endless-actions .primary { width: 100%; }
+  .resume-file { gap: 8px; padding: 8px; }
+  .resume-file .mini-plan { width: 33px; }
+  .resume-file strong { font-size: 14px; }
+}
+@media (max-width: 360px) {
+  .masthead-inner { gap: 4px; }
+  .brand { white-space: nowrap; }
+  .brand strong { font-size: 15px; }
+  .brand small { font-size: 6px; }
+  .brand-icon { width: 30px; }
+  nav { gap: 2px; }
+  nav .nav-button { font-size: 10px; }
+
+  .dialog-sheet { padding-inline: 12px; }
+  nav .nav-button { padding-inline: 4px; }
+}
 @media (prefers-reduced-motion: reduce) {
+  .generating svg { animation: none; }
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; scroll-behavior: auto !important; }
 }
 

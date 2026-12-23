@@ -1,5 +1,5 @@
 export const furniture = {
-  '.': { name: 'Boş zemin', at: 'zeminde', genitive: 'boş zeminin', open: true },
+  '.': { name: 'Boş zemin', at: 'boş zeminde', genitive: 'boş zeminin', open: true },
   S: { name: 'Sandalye', at: 'sandalyede', genitive: 'sandalyenin', open: true },
   Y: { name: 'Yatak', at: 'yatakta', genitive: 'yatağın', open: true },
   K: { name: 'Kanepe', at: 'kanepede', genitive: 'kanepenin', open: true },
@@ -22,6 +22,7 @@ export interface RawCase {
   id: string
   baslik: string
   giris: string
+  kapanis?: string
   odalar: string[]
   plan: string[]
   zemin: string[]
@@ -52,7 +53,7 @@ export interface CaseData {
 
 const directions = [[-1, 0], [0, 1], [1, 0], [0, -1]] as const
 
-function parseRule(code: string, size: number, rooms: number): Condition {
+export function parseRule(code: string, size: number, rooms: number): Condition {
   const negated = code.startsWith('!')
   const rule = negated ? code.slice(1) : code
   if (rule === 'kose') return { kind: rule, negated }
@@ -118,11 +119,12 @@ export function matches(data: CaseData, cell: Cell, clue: Condition): boolean {
   return clue.negated ? !match : match
 }
 
-const possessedRoomNouns = new Set(['köşkü', 'salonu', 'odası', 'galerisi', 'atölyesi', 'ofisi', 'lokantası', 'bahçesi'])
+const possessedRoomNouns = new Set(['köşkü', 'salonu', 'odası', 'galerisi', 'atölyesi', 'ofisi', 'lokantası', 'bahçesi', 'arşivi'])
 
 export function roomLocative(room: string): string {
   const numbered = /^Oda (\d+)$/.exec(room)
   if (numbered) return `${numbered[1]} numaralı odada`
+  if (room === 'Hol' || room === 'Santral') return room + 'de'
   const lower = room.toLocaleLowerCase('tr')
   const vowel = [...lower].reverse().find(letter => 'aeıioöuüâîû'.includes(letter))
   const vowelSuffix = vowel && 'eiöüî'.includes(vowel) ? 'e' : 'a'

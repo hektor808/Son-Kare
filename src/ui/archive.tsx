@@ -1,9 +1,10 @@
-import { ArrowLeft, ArrowUpRight, Check, Circle } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Check, Circle, Infinity as InfinityIcon } from 'lucide-react'
 import { cases, difficulties, difficulty } from '../game/data'
 import type { RecordState } from '../game/progress'
 import { MiniPlan } from './board'
 
-export function Archive({ records, onOpen, onBack }: {
+export function Archive({ records, onOpen, onBack, endlessCount, onEndless }: {
+  endlessCount: number; onEndless: () => void
   records: Record<string, RecordState>; onOpen: (id: string) => void; onBack: () => void
 }) {
   const completed = cases.filter(data => records[data.raw.id].completed).length
@@ -19,6 +20,11 @@ export function Archive({ records, onOpen, onBack }: {
         {records[data.raw.id].completed ? <MiniPlan data={data}/> : data.raw.id}
       </button>)}
     </div>
+    <button className="archive-endless" onClick={onEndless}>
+      <InfinityIcon size={36}/>
+      <span><strong>Sonsuz vaka</strong><small>{endlessCount ? `${endlessCount} vaka çözüldü` : 'Zorluğu seç, yeni bir vaka üret.'}</small></span>
+      <ArrowUpRight size={20}/>
+    </button>
     {difficulties.map(level => <section className="case-level" key={level} aria-label={level}>
       <h2>{level}</h2>
       <div className="case-list">{cases.filter(data => difficulty(data.raw.id) === level).map(data => {

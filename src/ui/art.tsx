@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { portraitFor } from '../game/cast'
 import type { Floor } from '../game/rules'
 
 export function Emblem() {
@@ -35,16 +36,14 @@ const swatches = [
   ['#e1c3a3', '#775143', '#826d5e'], ['#ba9a77', '#363d34', '#727975'],
   ['#e6c5a9', '#4c4540', '#a16f5d'], ['#cca886', '#615141', '#686d52'],
 ]
-const portraitProfiles: Record<string, number> = { Lale: 3, Nihat: 2, Ekin: 4, Tülin: 0, Selma: 3 }
 
 export function Portrait({ name, victim = false }: { name: string; victim?: boolean }) {
   const id = useId()
-  const hash = [...name].reduce((total, letter) => total * 7 + letter.charCodeAt(0), 0)
-  const [skin, hair, coat] = swatches[hash % swatches.length]
-  const cut = portraitProfiles[name] ?? Math.floor(hash / 7) % 5
+  const { cut, palette } = portraitFor(name)
+  const [skin, hair, coat] = swatches[palette]
   const shirt = '#e9ddbb'
   const ink = '#3c3d33'
-  const flip = hash % 3 === 0 ? 'translate(64 0) scale(-1 1)' : undefined
+  const flip = palette % 3 === 0 ? 'translate(64 0) scale(-1 1)' : undefined
   return <svg className="portrait" viewBox="0 0 64 72" aria-hidden="true">
     <defs><pattern id={id} width="3" height="4" patternUnits="userSpaceOnUse"><path d="M0 1h3" stroke="#705f47" strokeWidth=".4" opacity=".23"/></pattern></defs>
     <path d="M0 0h64v72H0z" fill={victim ? '#e4c9b2' : '#ded9bf'}/>

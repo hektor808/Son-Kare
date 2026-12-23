@@ -1,20 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight, BookOpen, Check, ChevronDown, CircleHelp, Crosshair, Eraser, Fingerprint,
-  FolderOpen, Grid2X2, Layers, Lightbulb, Map, Pencil, Redo2, RotateCcw, ScanLine,
+  FolderOpen, Grid2X2, Infinity as InfinityIcon, Layers, Lightbulb, Map, Pencil, Redo2, RotateCcw, ScanLine,
   Search, Target, Undo2, X,
 } from 'lucide-react'
 import { cases, difficulty } from '../game/data'
 import { deduce } from '../game/deduction'
 import { hintFor, reviewPlacement, tutorial } from '../game/guidance'
 import { commit, initialRecord, lastCaseKey, loadRecord, redo, saveRecord, toggle, undo, useTool, type RecordState, type Tool } from '../game/progress'
-import { coord, furniture, roomLocative, statement, validate, type Floor } from '../game/rules'
+import { coord, furniture, roomLocative, statement, validate, type CaseData, type Floor } from '../game/rules'
+import { loadSeries, newFile, saveSeries, updateSeries, type Series, type SeriesByLevel } from '../game/series'
+import type { Level } from '../game/levels'
 import { Emblem, FurnitureArt, Portrait } from './art'
 import { Board, roomColors } from './board'
+import { Endless } from './endless'
 import { Archive } from './archive'
 import { Dialog } from './dialog'
 
-type Modal = 'help' | 'legend' | 'reset' | 'accuse' | 'proof' | null
+type Modal = 'endless' | 'next' | 'help' | 'legend' | 'reset' | 'accuse' | 'proof' | null
 
 const tools = [
   { id: 'inspect', label: 'İncele', Icon: Search },
@@ -30,15 +33,18 @@ function boot() {
     const storage = window.localStorage
     const stored = storage.getItem(lastCaseKey) ?? '00'
     const records = Object.fromEntries(cases.map(data => [data.raw.id, loadRecord(data, storage)]))
-    return { id: Object.hasOwn(records, stored) ? stored : '00', records, available: true }
+    const series = loadSeries(storage)
+    const found = Object.hasOwn(records, stored) || Object.values(series).some(file => file.data.raw.id === stored)
+    return { id: found ? stored : '00', records, series, available: true }
   } catch {
-    return { id: '00', records: fresh, available: false }
+    return { id: '00', records: fresh, series: {}, available: false }
   }
 }
 
 export function App() {
   const [loaded] = useState(boot)
   const [records, setRecords] = useState(loaded.records)
+  const [series, setSeries] = useState<SeriesByLevel>(loaded.series)
   const [id, setId] = useState(loaded.id)
   const [available, setAvailable] = useState(loaded.available)
   const [archive, setArchive] = useState(false)
@@ -50,10 +56,14 @@ export function App() {
   const [focused, setFocused] = useState<number | null>(null)
   const [showCandidates, setShowCandidates] = useState(false)
   const [proofIndex, setProofIndex] = useState(0)
-  const [hintVisible, setHintVisible] = useState(loaded.records[loaded.id].hint.used > 0)
   const caseIndex = cases.findIndex(item => item.raw.id === id)
-  const data = cases[caseIndex]
-  const record = records[id]
+  const files = Object.values(series)
+  const file = files.find(item => item.data.raw.id === id)
+  const initialLevel = file?.level ?? files.find(item => !item.record.solved)?.level ?? 'Orta'
+  const data = file?.data ?? cases[caseIndex]
+  const record = file?.record ?? records[id]
+  const [hintVisible, setHintVisible] = useState(record.hint.used > 0)
+  const endlessCount = files.reduce((sum, item) => sum + item.completed, 0)
   const { board, selected } = record
   const active = selected === null ? null : data.people[selected]
   const result = record.solved ? validate(data, board.positions) : null
@@ -70,8 +80,19 @@ export function App() {
   const hintLevel = hint && hint.key === record.hint.key ? record.hint.level : 0
   const proof = modal === 'proof' && result ? deduce(data) : null
 
+  function storeFile(next: Series) {
+    setSeries(previous => ({ ...previous, [next.level]: next }))
+    try { saveSeries(next, window.localStorage) } catch { setAvailable(false) }
+  }
+
+  function createFile(level: Level, puzzle: CaseData) {
+    storeFile(newFile(level, puzzle, series[level]))
+    openCase(puzzle.raw.id)
+  }
+
   function update(next: RecordState) {
     if (next === record) return
+    if (file) return storeFile(updateSeries(file, next))
     setRecords(previous => ({ ...previous, [id]: next }))
     try { saveRecord(data, next, window.localStorage) } catch { setAvailable(false) }
   }
@@ -162,25 +183,30 @@ export function App() {
           <span><strong>SON KARE</strong><small>İSTANBUL VAKA DEFTERİ</small></span>
         </button>
         <nav aria-label="Ana menü">
+          <button className="nav-button endless-button" onClick={() => setModal('endless')}><InfinityIcon size={20}/> <span>Sonsuz vaka</span></button>
           <button className={`nav-button ${archive ? 'nav-active' : ''}`} onClick={openArchive}><BookOpen size={17}/> <span>Vaka defteri</span></button>
           <button className="nav-button help-button" onClick={() => setModal('help')}><CircleHelp size={17}/> <span>Nasıl oynanır?</span></button>
         </nav>
       </div>
     </header>
 
-    {archive ? <Archive records={records} onOpen={openCase} onBack={() => openCase(id)}/> : <main className="shell game">
+    {archive ? <Archive records={records} endlessCount={endlessCount} onEndless={() => setModal('endless')} onOpen={openCase} onBack={() => openCase(id)}/> : <main className="shell game">
       {!available && <p className="storage-notice" role="status">Yerel kayıt kullanılamıyor. İlerlemen bu oturumda bellekte tutulur.</p>}
       <section className="case-heading" aria-labelledby="case-title">
         <div>
-          <div className="case-meta"><span className="case-index"><FolderOpen size={14}/> Dosya {id}</span><span className="meta-dot"/><span>{difficulty(id)}</span></div>
+          <div className="case-meta"><span className="case-index">{file
+            ? <><InfinityIcon size={16}/> Sonsuz · Vaka {file.number}</>
+            : <><FolderOpen size={14}/> Dosya {id}</>}</span><span className="meta-dot"/><span>{file?.level ?? difficulty(id)}</span></div>
           <h1 id="case-title">{data.raw.baslik}</h1>
           <p>{data.raw.giris}</p>
           {data.raw.bosOdaYok && <span className="occupancy-rule"><Layers size={15}/> Boş oda yoktu</span>}
         </div>
-        <button className="case-counter" onClick={openArchive} aria-label={`${solvedCount} / ${cases.length} dosya çözüldü. Vaka defterini aç`}>
+        {file ? <button className="case-counter series-count" onClick={() => setModal('endless')}>
+          <InfinityIcon size={22}/> {endlessCount} sonsuz vaka çözüldü
+        </button> : <button className="case-counter" onClick={openArchive} aria-label={`${solvedCount} / ${cases.length} dosya çözüldü. Vaka defterini aç`}>
           <span className="case-pips" aria-hidden="true">{cases.map(item => <span key={item.raw.id} className={`${records[item.raw.id].completed ? 'complete' : ''} ${item.raw.id === id ? 'current' : ''}`}/>)}</span>
           {solvedCount} / {cases.length} dosya çözüldü
-        </button>
+        </button>}
       </section>
 
       <div className="workbench">
@@ -289,10 +315,15 @@ export function App() {
             <ul>{data.people.slice(0, data.victim).flatMap((person, i) => i === result.killer ? [] : [
               <li key={person.name}>{person.name} {roomLocative(data.raw.odalar[data.cells[result.placements[i]].room - 1])} {coord(data.cells[result.placements[i]])} karesindeydi.</li>,
             ])}</ul>
+            {data.raw.kapanis && <p className="epilogue">{data.raw.kapanis.replace('{katil}', data.people[result.killer].name)}</p>}
             <button className="quiet proof-button" onClick={() => { setProofIndex(0); setModal('proof') }}><BookOpen size={16}/> Çözümü adım adım incele</button>
             <div className="result-actions">
-              {caseIndex < cases.length - 1 && <button className="primary" onClick={() => openCase(cases[caseIndex + 1].raw.id)}>Sonraki vaka <ArrowRight size={16}/></button>}
-              <button className={caseIndex === cases.length - 1 ? 'primary' : 'quiet'} onClick={openArchive}><BookOpen size={16}/> Vaka defteri</button>
+              {caseIndex === cases.length - 1
+                ? <button className="primary" onClick={() => setModal('endless')}><InfinityIcon size={18}/> Sonsuz vaka</button>
+                : <button className="primary" onClick={() => file ? setModal('next') : openCase(cases[caseIndex + 1].raw.id)}>
+                  Sonraki vaka <ArrowRight size={16}/>
+                </button>}
+              <button className="quiet" onClick={openArchive}><BookOpen size={16}/> Vaka defteri</button>
             </div>
           </section> : <div className="verdict">
             <div className="progress-line"><span>Yerleşim</span><strong>{placementCount} / {data.people.length}</strong></div>
@@ -305,6 +336,9 @@ export function App() {
         </aside>
       </div>
     </main>}
+
+    {(modal === 'endless' || modal === 'next') && <Endless series={series} initialLevel={initialLevel}
+      startNow={modal === 'next'} onOpen={openCase} onCreate={createFile} onClose={close}/>}
 
     {modal === 'help' && <Dialog title="Nasıl oynanır?" onClose={close}>
       <ol className="help-list">

@@ -144,7 +144,7 @@ function validRecord(value: unknown, data: CaseData): value is RecordState {
     || !value.past.every(board => isBoard(board, data)) || !value.future.every(board => isBoard(board, data))
     || !(value.selected === null || isIndex(value.selected, data.people.length))
     || !toolsList.includes(value.tool as Tool) || (value.view !== 'scene' && value.view !== 'grid')
-    || typeof value.guided !== 'boolean' || typeof value.started !== 'boolean' || typeof value.solved !== 'boolean'
+    || (value.guided && data.raw.id !== '00') || typeof value.guided !== 'boolean' || typeof value.started !== 'boolean' || typeof value.solved !== 'boolean'
     || typeof value.completed !== 'boolean' || !isObject(value.hint)
     || typeof value.hint.key !== 'string' || !isIndex(value.hint.level, 4)
     || (value.hint.step !== undefined && !isIndex(value.hint.step, Number.MAX_SAFE_INTEGER))
@@ -157,18 +157,20 @@ export interface StorageAccess {
   setItem(key: string, value: string): void
 }
 
+export function restoreRecord(data: CaseData, value: unknown) {
+  if (!validRecord(value, data)) return initialRecord(data)
+  return {
+    ...value,
+    board: clearPlacedNotes(value.board),
+    past: value.past.map(clearPlacedNotes),
+    future: value.future.map(clearPlacedNotes),
+  }
+}
+
 export function loadRecord(data: CaseData, storage: StorageAccess) {
   const json = storage.getItem(keyFor(data))
   if (json !== null) {
-    try {
-      const value: unknown = JSON.parse(json)
-      if (validRecord(value, data)) return {
-        ...value,
-        board: clearPlacedNotes(value.board),
-        past: value.past.map(clearPlacedNotes),
-        future: value.future.map(clearPlacedNotes),
-      }
-    } catch { /* recover this file independently */ }
+    try { return restoreRecord(data, JSON.parse(json)) } catch { /* recover this file independently */ }
   }
   return initialRecord(data)
 }

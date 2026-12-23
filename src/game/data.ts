@@ -1,9 +1,10 @@
+import { levels } from './levels'
 import rawCases from './cases.json'
 import { compileCase } from './rules'
 
 export const cases = rawCases.map(compileCase)
 
-export const difficulties = ['Rehberli Eğitim', 'Kolay', 'Orta', 'Zor', 'Ekstrem'] as const
+export const difficulties = ['Rehberli Eğitim', ...levels] as const
 
 export function difficulty(id: string) {
   const number = Number(id)
