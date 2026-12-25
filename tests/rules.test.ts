@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { cases } from '../src/game/data'
 import { deduce } from '../src/game/deduction'
 import { reviewPlacement } from '../src/game/guidance'
-import { initialRecord, loadRecord, undo } from '../src/game/progress'
+import { initialRecord, loadRecord, redo, undo, useTool } from '../src/game/progress'
 import { compileCase, countSolutions, furniture, nextTo, statement, victimOptions } from '../src/game/rules'
 
 const expected = [
@@ -51,6 +51,27 @@ test('tutorial keeps one row and column unused and derives the victim', () => {
   const data = cases[0]
   assert.equal(data.cells.filter(cell => cell.open).length, 6)
   assert.deepEqual(victimOptions(data, [4, 15]).map(cell => cell.index), [2])
+})
+
+test('excluding a square clears only its notes in one undoable move, even without a selected person', () => {
+  const data = cases[0]
+  const record = initialRecord(data)
+  record.tool = 'exclude'
+  record.selected = null
+  record.board.notes = [[4, 7], [7, 15], [2, 7]]
+  record.board.crosses = [0]
+
+  const excluded = useTool(data, record, 7).next
+  assert.deepEqual(excluded.board.notes, [[4], [15], [2]])
+  assert.deepEqual(excluded.board.crosses, [0, 7])
+  const restored = undo(excluded)
+  assert.deepEqual(restored.board.notes, [[4, 7], [7, 15], [2, 7]])
+  assert.deepEqual(restored.board.crosses, [0])
+  assert.deepEqual(redo(restored).board, excluded.board)
+
+  const reopened = useTool(data, excluded, 7).next
+  assert.deepEqual(reopened.board.crosses, [0])
+  assert.deepEqual(reopened.board.notes, [[4], [15], [2]])
 })
 
 test('existing saves remove stale notes for placed people and keep the notes in earlier unplaced snapshots', () => {

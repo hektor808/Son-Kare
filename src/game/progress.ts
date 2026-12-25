@@ -82,11 +82,16 @@ export function useTool(data: CaseData, record: RecordState, index: number): { n
 
   if (tool === 'inspect') return unchanged(`${label} · ${data.raw.odalar[cell.room - 1]} · ${furniture[cell.floor].name}. ${cell.open ? 'Kişi yerleşebilir.' : 'Eşya yerleşimi engeller.'}`)
   if (record.solved) return unchanged('Dosya kapandı. Yeniden oynamak için dosyayı sıfırlayabilirsin.')
-  if (tool === 'exclude') return update({ crosses: toggle(board.crosses, index) }, board.crosses.includes(index) ? `${label} üzerindeki X silindi.` : `${label} elendi.`)
-  if (tool === 'erase') {
-    if (occupant !== -1) return update({ positions: board.positions.map((position, i) => i === occupant ? null : position) }, `${data.people[occupant].name} kaldırıldı.`)
+  if (tool === 'exclude' || tool === 'erase') {
+    if (tool === 'erase' && occupant !== -1) return update({ positions: board.positions.map((position, i) => i === occupant ? null : position) }, `${data.people[occupant].name} kaldırıldı.`)
     if (board.crosses.includes(index)) return update({ crosses: board.crosses.filter(other => other !== index) }, `${label} üzerindeki X silindi.`)
     const owners = board.notes.flatMap((list, person) => list.includes(index) ? [person] : [])
+    if (tool === 'exclude') {
+      const crosses = [...board.crosses, index]
+      if (!owners.length) return update({ crosses }, `${label} elendi.`)
+      const notes = board.notes.map(list => list.filter(other => other !== index))
+      return update({ crosses, notes }, `${label} elendi. ${owners.length} aday notu silindi.`)
+    }
     const owner = selected !== null && owners.includes(selected) ? selected : owners.length === 1 ? owners[0] : null
     if (owner !== null) {
       return update({ notes: board.notes.map((list, i) => i === owner ? list.filter(other => other !== index) : list) }, `${data.people[owner].name} için ${label} aday notu silindi.`)

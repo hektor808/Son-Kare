@@ -131,7 +131,7 @@ test('keyboard plays a full file using one tab stop for the board and native dia
   } finally { await context.close() }
 })
 
-test('board tools are atomic, preserve notes and crosses independently, and survive refresh', async () => {
+test('board tools are atomic and survive refresh', async () => {
   const context = await browser.newContext()
   try {
     const page = await context.newPage()
@@ -149,6 +149,17 @@ test('board tools are atomic, preserve notes and crosses independently, and surv
     await cell(page, 2, 4).click()
     await button(page, 'Okundu işaretle').click()
     assert.equal(await button(page, 'Okundu').getAttribute('aria-pressed'), 'true')
+    assert.match(await cell(page, 2, 4).getAttribute('aria-label'), /Adaylar: Lale, Nihat/)
+    await button(page, 'Ele').click()
+    await cell(page, 2, 4).click()
+    assert.match(await feedback(page).innerText(), /2 aday notu silindi/)
+    assert.equal(await cell(page, 2, 4).locator('.tile-notes').count(), 0)
+    assert.doesNotMatch(await cell(page, 2, 4).getAttribute('aria-label'), /Adaylar:/)
+    await page.reload()
+    assert.equal(await cell(page, 2, 4).locator('.user-cross').count(), 1)
+    assert.equal(await cell(page, 2, 4).locator('.tile-notes').count(), 0)
+    await button(page, 'Geri al').click()
+    assert.equal(await cell(page, 2, 4).locator('.user-cross').count(), 0)
     assert.match(await cell(page, 2, 4).getAttribute('aria-label'), /Adaylar: Lale, Nihat/)
     await button(page, 'Çözüm ızgarası').click()
     assert.equal(await page.locator('.plan .furniture').count(), 0)
