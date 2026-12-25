@@ -1,4 +1,3 @@
-import { useId } from 'react'
 import { portraitFor } from '../game/cast'
 import type { Floor } from '../game/rules'
 
@@ -31,42 +30,10 @@ export function FurnitureArt({ floor }: { floor: Floor }) {
   return <svg className={`furniture furniture-${floor}`} viewBox="0 0 64 64" aria-hidden="true">{furniture[floor]}</svg>
 }
 
-const swatches = [
-  ['#e2c7a2', '#594334', '#62776d'], ['#ceb69d', '#353934', '#676b5e'],
-  ['#e1c3a3', '#775143', '#826d5e'], ['#ba9a77', '#363d34', '#727975'],
-  ['#e6c5a9', '#4c4540', '#a16f5d'], ['#cca886', '#615141', '#686d52'],
-]
+const portraits = import.meta.glob<string>('./portraits/*.webp', { eager: true, query: '?url', import: 'default' })
 
-export function Portrait({ name, victim = false }: { name: string; victim?: boolean }) {
-  const id = useId()
-  const { cut, palette } = portraitFor(name)
-  const [skin, hair, coat] = swatches[palette]
-  const shirt = '#e9ddbb'
-  const ink = '#3c3d33'
-  const flip = palette % 3 === 0 ? 'translate(64 0) scale(-1 1)' : undefined
-  return <svg className="portrait" viewBox="0 0 64 72" aria-hidden="true">
-    <defs><pattern id={id} width="3" height="4" patternUnits="userSpaceOnUse"><path d="M0 1h3" stroke="#705f47" strokeWidth=".4" opacity=".23"/></pattern></defs>
-    <path d="M0 0h64v72H0z" fill={victim ? '#e4c9b2' : '#ded9bf'}/>
-    <path d="M6 66 54 7m-32 65L64 22" stroke="#f2e8cc" strokeWidth="10" opacity=".47"/>
-    <g transform={flip} stroke={ink} strokeWidth="1.15" strokeLinejoin="round" strokeLinecap="round">
-      {(cut === 0 || cut === 3) && <path d="M14 44c0-14-2-21 4-27 7-9 25-8 30 8l3 25-9 5-23-2z" fill={hair}/>}
-      <path d="M3 72q2-18 18-19l6-5 12 1 5 5q16 4 18 18z" fill={coat}/>
-      <path d="M25 43v10l-6 4 14 12 13-12-8-5v-9z" fill={skin}/>
-      <path d="m21 54 11 10 11-10 6 4-10 14H24l-9-14z" fill={shirt}/>
-      {cut === 1 || cut === 2 ? <path d="m31 63 4 1 2 8h-7z" fill="#645548"/> : <path d="m22 58 9 8m13-8-9 8" fill="none"/>}
-      <path d="M20 29q0-14 13-15 14-2 15 15l-1 9 3 6-5 2q-3 10-10 9-13-3-14-13-5 0-5-6 0-3 4-3z" fill={skin}/>
-      <path d={cut === 0 ? 'M17 37c-8-5-4-21 3-25 10-7 25-5 29 4 4 8 1 13-1 15l-3-8c-7 0-10-2-13-6-3 8-8 10-11 10l-1 10z'
-        : cut === 1 ? 'M18 36c-7-14-1-22 6-24s12-1 15-5q13 0 11 13l-3 9-2-8c-4 2-14 3-21 2l-3 13z'
-        : cut === 2 ? 'M17 35c-6-15 6-24 13-24 10-3 19 3 20 12l-3 7-4-8c-8 4-11 1-18 1l-4 12z'
-        : cut === 3 ? 'M17 36c-6-12 0-25 10-27 15-3 25 4 24 17l-4 5-2-8-5 5-7-7-6 5-5-2-2 13z'
-        : 'M18 36c-5-8-3-19 6-24 11-6 27-1 27 10l-5 7-3-8-5 2-4-4c-2 7-8 10-13 11l-1 7z'} fill={hair}/>
-      <path d="M26 32q4-3 8-1m7 1 4-1m-9 14q3 2 6 0m-3-8 2 5-3 1m-19-7 1 3" fill="none" strokeWidth=".85"/>
-      <path d="M29 35h1m13 0h1" strokeWidth="1.75"/>
-      {cut === 2 && <path d="M24 33h10l1 5H24zm14 0h9v5h-8zm-4 1 5 1" fill="none" strokeWidth=".8"/>}
-      {cut === 1 && <path d="M34 46q5-5 10 0l-5 1z" fill={hair} strokeWidth=".6"/>}
-      {cut === 3 && <circle cx="20" cy="42" r="1.6" fill={shirt} strokeWidth=".7"/>}
-      <path d="M8 68h12m26 1h9m-32-7 3 5m18-5-3 6" fill="none" opacity=".45"/>
-    </g>
-    <path d="M0 0h64v72H0z" fill={`url(#${id})`}/>
-  </svg>
+export function Portrait({ name, lazy = false }: { name: string; lazy?: boolean }) {
+  const src = portraits[`./portraits/${portraitFor(name)}.webp`]
+  if (!src) return <span className="portrait monogram" aria-hidden="true">{name.slice(0, 2)}</span>
+  return <img className="portrait" src={src} alt="" width="310" height="310" draggable={false} loading={lazy ? 'lazy' : 'eager'}/>
 }

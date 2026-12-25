@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight, BookOpen, Check, ChevronDown, CircleHelp, Crosshair, Eraser, Fingerprint,
-  FolderOpen, Grid2X2, Infinity as InfinityIcon, Layers, Lightbulb, Map, Pencil, Redo2, RotateCcw, ScanLine,
+  FolderOpen, Grid2X2, Images, Infinity as InfinityIcon, Layers, Lightbulb, Map, Pencil, Redo2, RotateCcw, ScanLine,
   Search, Target, Undo2, X,
 } from 'lucide-react'
 import { cases, difficulty } from '../game/data'
@@ -15,9 +15,10 @@ import { Emblem, FurnitureArt, Portrait } from './art'
 import { Board, roomColors } from './board'
 import { Endless } from './endless'
 import { Archive } from './archive'
+import { Portraits } from './portraits'
 import { Dialog } from './dialog'
 
-type Modal = 'endless' | 'next' | 'help' | 'legend' | 'reset' | 'accuse' | 'proof' | null
+type Modal = 'portraits' | 'endless' | 'next' | 'help' | 'legend' | 'reset' | 'accuse' | 'proof' | null
 
 const tools = [
   { id: 'inspect', label: 'İncele', Icon: Search },
@@ -271,13 +272,16 @@ export function App() {
               {data.people.map((person, i) => <button key={person.name} className={`person-card ${person.victim ? 'victim-card' : ''}`}
                 aria-pressed={selected === i} aria-label={person.victim ? `${person.name}, Kurban` : person.name}
                 onClick={() => { update({ ...record, selected: i }); setNotice('') }}>
-                <span className="photo"><Portrait name={person.name} victim={person.victim}/>{person.victim && <X className="victim-cross" size={15}/>}</span>
+                <span className="photo"><Portrait name={person.name}/>{person.victim && <X className="victim-cross" size={15}/>}</span>
                 <strong>{person.name}</strong>
                 <span className="person-status">{person.victim && 'Kurban'}{person.victim && board.positions[i] !== null && ' · '}{board.positions[i] !== null ? coord(data.cells[board.positions[i] as number]) : !person.victim && 'Şüpheli'}</span>
               </button>)}
             </div>
 
             <div className="active-statement" aria-live="polite">
+              {active && <button className="statement-photo" aria-label={`Portreyi büyüt · ${active.name}`} onClick={() => setModal('portraits')}>
+                <Portrait name={active.name}/>
+              </button>}
               <div className="statement-head"><span>{active ? (active.victim ? 'Kurban' : `${possessive(active.name)} ifadesi`) : 'İFADE KARTI'}</span>
                 {active && !active.victim && <button aria-pressed={board.read.includes(String(selected))} className="read-button"
                   disabled={Boolean(result)} onClick={() => update(commit(record, { ...board, read: toggle(board.read, String(selected)) }))}>
@@ -288,10 +292,15 @@ export function App() {
                 : <p>{active ? 'Kullanılmayan satır ve sütunların kesişimindeki uygun kareyi bul.' : 'İfadesini görmek için bir kişi seç.'}</p>}
             </div>
 
-            <details className="all-statements">
-              <summary><BookOpen size={15}/> Tüm ifadeler <ChevronDown size={16}/></summary>
-              <ul>{data.people.slice(0, data.victim).map(person => <li key={person.name}><strong>{person.name}</strong> {person.clues.map(clue => statement(data, clue)).join(' ')}</li>)}</ul>
-            </details>
+            <div className="dossier-links">
+              <button className="quiet" onClick={() => setModal('portraits')}><Images size={16}/> Portreler</button>
+              <details className="all-statements">
+                <summary><BookOpen size={15}/> Tüm ifadeler <ChevronDown size={16}/></summary>
+                <ul>{data.people.slice(0, data.victim).map(person => <li key={person.name}>
+                  <Portrait name={person.name}/><span><strong>{person.name}</strong> {person.clues.map(clue => statement(data, clue)).join(' ')}</span>
+                </li>)}</ul>
+              </details>
+            </div>
           </div>
 
           {!result && <section className="guidance">
@@ -339,6 +348,8 @@ export function App() {
 
     {(modal === 'endless' || modal === 'next') && <Endless series={series} initialLevel={initialLevel}
       startNow={modal === 'next'} onOpen={openCase} onCreate={createFile} onClose={close}/>}
+
+    {modal === 'portraits' && <Portraits people={data.people} selected={selected} onClose={close}/>}
 
     {modal === 'help' && <Dialog title="Nasıl oynanır?" onClose={close}>
       <ol className="help-list">
