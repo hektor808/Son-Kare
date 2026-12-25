@@ -2,10 +2,6 @@
 
 1960’ların İstanbul’unda geçen, Türkçe ve tek oyunculu bir dedektiflik oyunu. İlk açılışta rehberli **İlk Baskı** dosyası gelir. Vaka defterinden on hikâye dosyasına ve **Sonsuz vaka** moduna ulaşılabilir. İlerleme tarayıcıda kaydedilir.
 
-## Portreler
-
-İfadelerin altındaki **Portreler** düğmesiyle açık dosyadaki kişileri inceleyebilirsin. Telefonda ifade kartındaki yüze de dokunabilirsin. **Tüm kadro** seçeneği 112 portreyi alfabetik sırayla gösterir. Küçük resimlerle veya sağ ve sol ok tuşlarıyla gezinmek plandaki seçimini değiştirmez.
-
 ## Sonsuz vaka
 
 Üst menüde **∞ Sonsuz vaka** düğmesini aç, zorluğu seç ve **Yeni vaka üret** düğmesine bas. Çözümden sonra **Sonraki vaka** aynı seviyede yeni bir dosya açar. Kolay 4×4, Orta 5×5, Zor ve Ekstrem 6×6 plan kullanır. Ekstrem vakalarda en az bir adım iki kişinin olası konumlarını veya bir odanın doluluk koşulunu birlikte değerlendirmeyi gerektirir.
@@ -41,5 +37,3 @@ npm run preview -- --port 3000 --strictPort
 [src/game/cases.json](src/game/cases.json) dizisine benzersiz kimlikli bir kayıt ekle. `plan` ve `zemin` aynı boyutta kare dizgeler olmalı. Oda kodları 1’den başlar ve her oda kenardan bağlantılı olmalı. Eşya kodları ve ifade koşulları [src/game/rules.ts](src/game/rules.ts) içinde tanımlanır. `supheliler` dizisindeki her kayıt kişi adıyla başlar, ardından birlikte sağlanacak koşullar gelir. Gerekliyse `bosOdaYok` değerini `true` yap.
 
 Beklenen konumları, katili ve odayı [tests/rules.test.ts](tests/rules.test.ts) dosyasındaki test verisine ekle. Testler aynı yerleşimi önce bağımsız çözüm sayacıyla, sonra gerekçeli eleme adımlarıyla doğrular. Vaka verisi, kural motoru, çıkarımlar ve kayıt kodu `src/game/`, arayüz `src/ui/` dizinindedir.
-
-Yeni bir kişinin kare WebP çizimini [portre dizinine](src/ui/portraits/) ekle. Dosya adını [portraitFor](src/game/cast.ts) belirler. Örneğin İrfan için `irfan.webp` kullanılır. Kişinin Sonsuz vaka modunda da görünmesi için adını aynı modüldeki `names` dizisine ekle.

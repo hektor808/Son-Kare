@@ -468,37 +468,3 @@ test('endless difficulty slots work independently by keyboard without local stor
     assert.match(await page.locator('.storage-notice').innerText(), /bellekte/)
   } finally { await page.close() }
 })
-
-test('the album shows the same faces on mobile and browses the cast without changing the game', async () => {
-  const page = await browser.newPage({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true })
-  try {
-    await page.goto(url)
-    const lale = person(page, 'Lale')
-    const src = await lale.locator('img').getAttribute('src')
-    await button(page, 'Portreyi büyüt · Lale').tap()
-    const album = page.getByRole('dialog', { name: 'Portreler' })
-    const name = album.locator('figcaption strong')
-    assert.equal(await album.locator('figure img').getAttribute('src'), src)
-    await page.keyboard.press('ArrowRight')
-    assert.equal(await name.innerText(), 'Nihat')
-    await button(page, 'Sonraki portre').tap()
-    assert.equal(await name.innerText(), 'Ekin')
-    await album.getByRole('button', { name: /Tüm kadro/ }).tap()
-    assert.ok(await album.evaluate(el => el.scrollWidth === el.clientWidth && el.scrollHeight === el.clientHeight))
-    const photos = album.locator('.portrait-strip img')
-    const urls = await photos.evaluateAll(images => images.map(image => image.src))
-    assert.equal(urls.length, 112)
-    assert.equal(new Set(urls).size, urls.length)
-    await photos.evaluateAll(images => Promise.all(images.map(image => {
-      image.loading = 'eager'
-      return image.decode()
-    })))
-    await album.getByRole('button', { name: 'Işıl', exact: true }).tap()
-    assert.equal(await name.innerText(), 'Işıl')
-    await page.keyboard.press('Escape')
-    assert.equal(await lale.getAttribute('aria-pressed'), 'true')
-    await button(page, 'Portreler').tap()
-    assert.equal(await name.innerText(), 'Lale')
-    assert.equal(await photos.count(), 3)
-  } finally { await page.close() }
-})

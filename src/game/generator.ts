@@ -149,7 +149,8 @@ function chooseCast(size: number, random: Random) {
   const cast: string[] = []
   const portraits = new Set<string>()
   for (const name of random.shuffle(names)) {
-    const portrait = portraitFor(name)
+    const { cut, palette } = portraitFor(name)
+    const portrait = `${cut}-${palette}`
     if (portraits.has(portrait) || cast.some(other => other[0] === name[0])) continue
     cast.push(name)
     portraits.add(portrait)

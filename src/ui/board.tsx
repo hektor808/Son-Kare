@@ -104,7 +104,7 @@ export function Board({ data, record, result, hint, candidates, onCell, onFocusC
               {notes.map(person => <span key={person} className={person === selected ? 'active-note' : ''}>{data.people[person].name[0]}</span>)}
             </span>}
             {occupant !== -1 && <span className={`occupant ${occupant === data.victim ? 'victim' : ''} ${important ? 'identified' : ''}`}>
-              {important ? <Portrait name={occupantName}/> : occupantName.slice(0, 2)}
+              {important ? <Portrait name={occupantName} victim={occupant === data.victim}/> : occupantName.slice(0, 2)}
             </span>}
           </span>
         </button>
